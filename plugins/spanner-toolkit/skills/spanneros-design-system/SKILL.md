@@ -347,6 +347,7 @@ Each component has these states. "Money" is the gated variant. Reuse the app's c
 ### 8.3 Tables, sorting and lists
 
 - **Sortable headers show a cue:** a faint arrow at rest, the active one heavier with its rank. One multi-level sort everywhere ("sorted by A then B", with reset), remembered per browser (R-70).
+- **Sort and filter headings are the standard on every data table** (N-61, Mason 2026-12-08): use `SortTable` (`app/(os)/_components/sort-table.tsx`), never a hand-rolled `<thead>`. A column sets `type` (`text`/`num`/`false`), and `filter` (tick list) or `range` (`date`, `amount`). Headings are sticky; the sort and filters live in the page address and a copied link reopens the view. Each list on a page gets its own `id`. Where a record runs out (deposit with nothing left, PO billed to its value or past its end date), show an **active** list and a **used-up** list, each a SortTable with a count; two kinds of records go on separate tabs. The used-up rule is one tested function. Detail: the design system's `components/Table/README.md`.
 - **Default order** (R-71): programs by client, then project, never by ID. People A to Z. Contractors at the end. The arrow is visible on load. A screen that is a ranking may say so and order by its measure.
 - **Table headers align with their data** (R-72).
 - **In program lists** a click selects, a double-click opens, and command-click opens a new tab (R-73).
