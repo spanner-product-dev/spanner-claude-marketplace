@@ -100,12 +100,11 @@ this run.** Assumptions have burned this skill before (asserting "no screenshots
 without ever listing the folder). Before any such claim reaches the notes:
 
 - **Transcript sources:** do NOT tell the user a transcript/notes source doesn't exist
-  until you have run **all four** checks this run and each came back empty: (1) Granola
-  `list_meetings`; (2) **Zoom `search_zoom` with `entity_type: zoom_doc` and
-  `doc_view: notes`**; (3) the author's local Transcripts folder; (4) chat uploads.
+  until you have run **all five** checks this run and each came back empty: (1) Granola
+  `search_meetings`; (2) **Zoom `search` (zoom_doc / notes) plus `recordings_list`**; (3) the author's local Transcripts folder; (4) chat uploads; (5) Otter.
   **`search_meetings` returning zero does not mean there is no Zoom source** — it
   routinely returns empty for meetings whose AI-notes doc is sitting in Zoom Hub →
-  My Notes. `search_zoom`/`doc_view: notes` is the check that finds it, and it is
+  My Notes. `search` (zoom_doc / notes) is the check that finds it, and it is
   required, not optional. State which checks you ran when reporting a gap.
 - **Screenshots:** do NOT write "no screenshots" or skip the enrichment steps until
   you have listed, this run, **both** the portal captures folder
@@ -125,6 +124,15 @@ without ever listing the folder). Before any such claim reaches the notes:
 When in doubt, check the source; if you can't, flag the gap in the notes instead of
 guessing.
 
+## Rules that always apply
+
+- **Read the full transcript.** Never write notes from an AI summary alone; summaries overstate decisions and round numbers.
+- **Only settled things are decisions.** A hedged or floated idea goes in its topic section, still hedged.
+- **Post-call dictation:** ask before using it (include it, where, or leave it out) unless the speaker already said where it goes. Until answered, leave it out of every page, row and draft.
+- **Keep out family chatter and medical details** (availability facts are fine). Say something shipped only if the plan, git or the call confirms it.
+- **Never ask the user to download a Zoom transcript,** and never say none exists until the source checks have run.
+- **Check before asking.** Look in Slack, specs and open-question logs first. Put remaining questions at the end of the reply, not mid-work.
+
 ## Transcript sources
 
 Pull whichever the author used; prefer the richest available, and combine when
@@ -138,15 +146,15 @@ more than one exists:
   (`SpannerOS Sync 2026-07-09 10_34(GMT-7_00).txt`) — identify the meeting from
   the first timestamp + speakers, then **rename it to the folder convention** (see
   the infra table and step 1).
-- **Zoom** — **always run `search_zoom` with `entity_type: zoom_doc` and
-  `doc_view: notes`**, then `hub_get_file_content` (or `get_file_content`) on the
-  matching `file_id`. Recordings/transcripts come from the Zoom recording tools.
+- **Zoom** — **always run `search` for Zoom docs (zoom_doc / notes, no other filters) and
+  `recordings_list`**, then read the note with `my_notes_get_note_content`,
+  `get_meeting_assets` or `get_file_content`.
   - **Trap (cost us a run on 2026-07-24):** `search_meetings` is *not* a substitute.
     It returned zero for a meeting that had finished 70 minutes earlier while the AI
     notes doc existed the whole time in Zoom Hub → My Notes. Never conclude "no Zoom
     source" from `search_meetings` alone.
 
-- **Granola** — `list_meetings` → `get_meetings`. Gives date/start, attendees, AI
+- **Granola** — `search_meetings` → `get_meetings` → `get_meeting_transcript`. Gives date/start, attendees, AI
   summary, and in `private_notes` often the full timestamped transcript.
   `get_meetings` responses can overflow to a results file — read that file
   completely (in chunks); the transcripts at the end are where the timestamps
@@ -191,8 +199,8 @@ expected, not a failure. Old screenshots (pre Jun 5 2026, names like
 ## Routing — which Notion database and Slack channel per meeting
 
 Pick the destination from this table before publishing. Post the notes link to
-the Slack channel only when the user asks (or has asked for that meeting type
-before in the same session). "Author's catch-all" = the current user's per-user
+the Slack channel only when the user asks in that turn. Never send, schedule or
+save a Slack draft otherwise; put the draft text in the reply. "Author's catch-all" = the current user's per-user
 meeting-notes database (see resolution below).
 
 The Google Calendar **"SpannerOS Standup"** (recurring ~10:30 AM PT bi-daily;
@@ -205,7 +213,7 @@ the table.
 | Meeting | Notion database | Type property | Slack channel |
 |---|---|---|---|
 | TPL Sync | Spanner Meetings - General (`fdf3b3e6-6e8f-4088-a2bf-378002ba30ab`) | TPL Weekly | `#technical-program-leads-tpl` (`C02CA1WLW13`) |
-| Weekly Team Meeting | Spanner Meetings - General | Team weekly | `#technical-program-leads-tpl` (`C02CA1WLW13`) |
+| Weekly Team Meeting | Spanner Meetings - General | Team weekly | `#spanner-team` (`C02PJEL2T5L`) |
 | SpannerOS Standup (10:30 bi-daily BD/ops) | SpannerOS \| Meetings and Project Notes (Internal) (`35f222a7-d409-812c-839e-f349e0712393`, data source `collection://35f222a7-d409-8101-8caf-000bbb329394`) | Standup | `#spanner-os` (`C0B3Z6JLSLB`) |
 | Tin meetings / exec reviews (K5 etc.) | Author's catch-all | Exec Review | `#exec_reviews` (`C06ED2SFHFA`) when asked |
 | VitalBio / Viking | VitalBio \| Viking \| Meetings and Project Notes (`276222a7-d409-81b4-a675-d226afd0b872`) | — | `#vitalbio` (`C09GYJDPKB3`) |
@@ -263,6 +271,7 @@ a new destination is confirmed.
 - **Andy** — external Webflow developer building the new marketing site.
 - **Damien Golbin** — program lead/engineer; "an extension" usually = a client SOW/contract extension.
 - **"Camp Loma"** (often mis-transcribed "Comp Loma") — Spanner hardware-founders event, Aug 22–23.
+- Other mis-heard names: **Torence** (Torrance), **Beuhi** (Bowie), **Fareon** (Farion, Varian), **Neuring** (nearing), **Knightwerx** (Nightworks), **Eiger** (Iger), **Bild** (Build), **Blonglo** (Blow and Glow), **Tangean** (Tianjin). **David** is the Fareon client contact. Hedge any name the audio doesn't settle.
 - Transcripts frequently render **Arne Lang-Ree** as **"Anna."**
 - Transcripts frequently render **Giles** as **"Charles"**
 - Transcripts frequently render **Tin | Vesper + Rainier** as **"Team Desperate Lon"**, **AlphaCor** as **"AlphaCore"**, and **VitalBio** as **"Vital Bio"**.
@@ -271,19 +280,19 @@ a new destination is confirmed.
 
 ### 1. Resolve the meeting and its time window
 
-**Run the full source sweep before anything else.** Four checks, all of them, every
+**Run the full source sweep before anything else.** Five checks, all of them, every
 time — not "first one that hits wins":
 
 | # | Check | Tool |
 |---|---|---|
 | 1 | Chat uploads | anything the author pasted or attached this session |
 | 2 | Local Transcripts folder | list the author's Transcripts folder for the date |
-| 3 | **Zoom AI notes** | `search_zoom` — `entity_type: zoom_doc`, `doc_view: notes` → `hub_get_file_content` |
-| 4 | Granola | `list_meetings` → `get_meetings` |
+| 3 | **Zoom notes and recordings** | `search` (zoom_doc / notes) and `recordings_list` → note content |
+| 4 | Granola | `search_meetings` → `get_meetings` |
 | 5 | Otter |  |
 
 Combine everything that hits (a raw transcript is the best case). Only after all come back empty may you tell the
-user no source exists, and say which four you ran.
+user no source exists, and say which five you ran.
 
 Then get the meeting's date, start time, attendees, and summary. The meeting window =
 scheduled start until the last transcript timestamp (pad by ±5 minutes; people
@@ -345,6 +354,10 @@ available — skip the remaining screenshot steps and go straight to composing
 notes. Never pad with out-of-window images. If a folder couldn't be checked at
 all (not connected this session), say so in Sources rather than implying none
 exist.
+
+**d) Frames from the recording.** If there is a video, pull frames for the moments worth showing. The clock burned into the video is the timing authority: check it on every frame you link (seeks drift), and check transcript times against two or three frames. Cite a frame only for what it shows. Save frames under the portal filename convention.
+
+Re-check the screenshot and transcript folders before finishing; exports and Drive sync can land late.
 
 ### 2b. Import local screenshots (copy → rename → publish)
 
@@ -446,6 +459,15 @@ mention — include its link inline. Same for other cited sources.
 variants, options) go as indented sub-bullets under a parent bullet, never as one
 inline run-on sentence.
 
+**Page rules.**
+- Recurring meetings keep their usual title format. Other meetings are titled with two or three outcomes, not topics.
+- Open each topic section with a one-line **In short** summary.
+- Give Decisions a table: Decision, Why / what was said (time, speaker), Capture link.
+- If there was an agenda, mark each item decided, deferred or not raised.
+- Check existing specs and open-question logs before calling something open.
+- For a long meeting, keep the summary page short and put timestamps and quotes on a subpage.
+- For UI fixes, plan mockups shown beside the current screen.
+
 Follow the established structure (plain headings, tight bullets, tables for
 action items):
 
@@ -456,7 +478,7 @@ action items):
 # Decisions
 # <topic sections as needed>
 <capture link + one-line italic caption, inside the topic section it informs>
-# Action Items (see 4-column table format below)
+# Action Items (see 5-column table format below)
 # Sources
 ```
 
@@ -562,7 +584,12 @@ syntax round-trips in Notion, including inside table cells and colored blocks.)
 ### 7. Publish to Notion
 
 Create (or update) the page in the database chosen from the routing table.
-Set `Name`, `Meeting Date`, and `Type` where the schema has them. Include a
+Set
+`Name`, `Meeting Date`, and `Type` where the schema has them.
+
+Notion traps: no bold around links or inline code, no underscores in placeholder
+tokens, escape dollar signs as `\$`. For companion pages, create the main page
+with a placeholder, create the companion, then swap the link in. Include a
 Sources section linking the transcript source (Granola/Zoom/Otter), Slack
 channel, and any live dashboards shown in screenshots.
 
@@ -643,6 +670,8 @@ Place these two sections after the Sources section.
 
 ### 9. Sync statuses back to the prior notes page (not optional)
 
+Change only Status and Notes cells, and keep anyone else's edits.
+
 Carrying status forward onto the new page isn't enough on its own; keep the other
 systems in agreement:
 
@@ -655,10 +684,56 @@ systems in agreement:
 
 The Overall Planning task matrix is retired (Mason, 2026-10-15): don't link matrix task IDs, set a Task IDs property, or hand anything to matrix-task-sync.
 
+### 9b. HTML copy of notes pages (ask before publishing)
+
+**If the user hasn't already said, ask: "Publish the HTML copy to the portal
+(viewable by spannerpd.com email addresses only)?"** Ask before writing any HTML
+file into the portal's `public/` folder, because files there go live at the next
+content sync without a commit. No answer, or a no, means don't put it there; say
+so in the reply. If yes, follow the rest of this step.
+One HTML file per Notion page: a TPL page and its SpannerOS companion are two files,
+and the weekly meeting is three.
+
+- **Where:** `~/Developer/spanner-internal-website/public/_SpannerOS/meetings/YYMMDD-<slug>-notes.html`
+  (a companion adds `-spanneros-`, e.g. `261113-tpl-sync-spanneros-notes.html`).
+  Live URL: `https://spanneros-wip.pages.dev/_SpannerOS/meetings/<file>`.
+- **Start from the newest `*-notes.html` in that folder.** Copy its `<style>`, sticky
+  navy nav with the Spanner lockup, hero, band, expandable-screenshot `<dialog>` and
+  script verbatim (strip any base64 images when you read it). Don't restyle from
+  scratch. Wide layout (1320px max), 17px body, responsive, light and dark.
+- **Head:** `<title>`, `spanner-title`, `spanner-section` = `system`,
+  `spanner-status` = `live`, `spanner-description`.
+- **Content mirrors the Notion page, it isn't a paste:** hero (overline, headline with
+  one accent phrase, date, time range PT, who spoke), band with related pages, Key
+  outcomes as cards, one section per topic opening with the one-line top-line box,
+  Actions and carry-over tables with status chips, Sources, open questions. Same
+  wording, hedges, third person and facts as Notion.
+- **As concise as the Notion page, with the backing tucked away.** Under each topic add one
+  `<details><summary>Timestamped detail</summary>…</details>`, closed by default. Inside: a few
+  short lines from the transcript that back the topic, each with its Pacific time and speaker.
+  Excerpts, not the whole transcript, and the same rules on what to leave out. No script or
+  extra controls; the plain `<details>` element is enough.
+- **Screenshots:** reference the portal copies by root path
+  (`/screenshots/YYYY-MM/<file>.png`) inside `<figure><button class="th"><img ...>`;
+  they expand in the dialog. Same captures and caption times as Notion. Don't embed
+  base64 (files balloon to 3 MB).
+- **Cross-links:** the HTML links to its Notion pages and the other HTML pages. Add the
+  portal links to Notion only once the HTML is live.
+- **Before delivering:** run the Spanner design review (brand colors, fonts, sizes, no
+  ALL CAPS) and fix in the same pass. Check every tag closes and every
+  `/screenshots/...` path exists on disk.
+- **Live check:** `git status` and `git log -1 -- <file>` in the portal repo.
+  Committed means live now; untracked means live at the next content sync. Say which in
+  the reply. Don't commit unless the user asks.
+- When an HTML copy is published, every Slack notes post carries its link, on the line above the Notion link (or instead of it). If it isn't live yet, say so in the reply rather than posting a dead link.
+- Mention the HTML copies and whether they're live in the existing reply.
+
 ### 10. Optional follow-ups (only when asked)
 
 - Post the notes link to the relevant Slack channel (Slack can't render the
-  SSO-gated images inline — don't try).
+  SSO-gated images inline — don't try). Read the last notes post there and match
+  its shape: lead with what changed or what someone has to do, claim nothing that
+  isn't on the page, and tag people only when asked, using verified Slack IDs.
 - The portal capture hotkey is `screenshot-to-portal.sh` in the
   `spanner-internal-website` repo root (`--window` flag = mid-meeting one-click
   window capture) for any teammate who wants to set up capture or asks how it
