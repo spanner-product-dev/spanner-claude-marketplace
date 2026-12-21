@@ -85,7 +85,8 @@ summary milestone ballInCourt`, plus `mailbox` if you want it on the row):
 Stage keys, in order: `lead` `call` `qdm` `sdef` `psent` `gah` `agr` `cwon` `chk` `lost`. Off the pipeline:
 `cand` (possible new lead) and `dismissed`. A milestone is a suggestion: call booked → `call`; proposal
 sent → `psent`; client approves it → `gah`; agreement sent or e-sign request → `agr`; fully signed →
-`cwon`. The scan never decides a stage; SpannerOS asks a person.
+`cwon`. The scan never decides a stage. Today SpannerOS stores a milestone with the row as evidence and
+does nothing else with it: it does not raise a bulletin question from it.
 
 `bulletin.summary` is the one place for notes ("tool X failed", "unclear match"). Never put content there
 that the privacy rules forbid.
@@ -105,8 +106,8 @@ SpannerOS matches each scan row to a deal in this order: a remembered one-click 
 4. There is no deals list file and none is coming (Mason, 2026-12-17). Do not look for one.
 
 Arne's guide v3 draft says to send null for Torence and Giles. That drops the slug that tells apart a
-client with several deals (Gigamon has three). This skill sends the slug instead. **Decision needed from
-Mason and Arne** (see the PR); until they confirm, follow this skill.
+client with several deals (Gigamon has three). This skill sends the slug instead (pending Mason, see
+Open decisions).
 
 ## Privacy and scope (these may not be loosened)
 
@@ -122,10 +123,10 @@ Mason and Arne** (see the PR); until they confirm, follow this skill.
   ("call proposed for Monday"). Never a client's personal finances.
 - No copied email text, attachments, phone numbers (even in signatures) or home addresses. Store contact
   name, role and work email as given, and a one-line neutral summary plus the link.
-- No dollar figures in summaries. The row says "estimate sent", not the amount. (Money is restricted to
-  admin and bd roles in SpannerOS; a row does not need it.)
+- No dollar figures in summaries (pending Mason). The row says "estimate sent", not the amount. (Money is
+  restricted to admin and bd roles in SpannerOS; a row does not need it.)
 - Confidential clients: use the code name the person's run prompt gives, in `client` and in `summary`,
-  never the legal name.
+  never the legal name (pending Arne: where the list comes from).
 - Personal mail in a work inbox is skipped without opening it. If unsure, leave it out. The file records
   only how many items were held back (`privacyWithheld`), never what.
 - Business only. A message counts only if it is about the sale: interest, scope, budget, an estimate, the
@@ -146,17 +147,19 @@ The run writes files to the scans folder and stops. On weekdays SpannerOS pulls 
 puts each through its door with that person's token held on the server. A re-run is harmless: a loaded
 scan file answers "already loaded". The run finishes both files by 8:00 am Pacific.
 
-For each row SpannerOS keeps the evidence on the matched deal. **It never moves a deal.** Only a person's
-Yes on the bulletin does. A row it can't match, or matches to several deals, shows on the bulletin as
-"scan rows with no deal" for a person to link. Dismissed threads are filtered by SpannerOS, not by the run.
+For each row SpannerOS keeps the evidence on the matched deal. **It never moves a deal**, and today it
+raises no "Proposal Sent?" or "Active Lead?" question from a row or its milestone (a possible future
+migration, bd_053, would; not decided). A row it can't match, or matches to several deals, shows on the
+bulletin as "scan rows with no deal" for a person to link. Dismissed threads are filtered by SpannerOS,
+not by the run.
 
 ## The bulletin file
 
 `forge-bulletin-[<SLUG>-]YYYY-MM-DD.json`, body shape: `date`, `generatedAt`, `scanned` ("<from> → <today>"),
 `sources` ("<NAME>’s Gmail + Spanner Slack"), `summary` (same as the scan's `bulletin.summary`), `items`.
-Send `"items": []`: with no deals list a run cannot give an item a valid deal. SpannerOS raises the
-questions itself from matched rows' milestones. **Unverified:** that it does this today for every
-milestone (the "Proposal Sent?" kind). If it does not, bulletin items come back; that is a rule change here.
+Send `"items": []` (pending Mason, see Open decisions): with no deals list a run cannot give an item a
+valid deal. Be aware that today nothing raises the "Proposal Sent?" kind of question from scan rows, so
+milestones sit as evidence until a person looks at the deal.
 
 ## Running the scan, step by step
 
@@ -175,7 +178,7 @@ note it in `bulletin.summary`. Finishing by 8:00 am Pacific beats resolving ever
 4. **Slack** (read only): bd- channels and #biz-dev, messages from or mentioning SLACK_ID about a prospect or deal.
 5. **Other sources** the run prompt names (for example Torence's HubSpot pipeline) follow the same
    privacy and business rules. They add rows only through `gmail` or `slack` messages, because those are
-   the only `src` values the door takes. **Unverified:** how a HubSpot-only finding should be recorded.
+   the only `src` values the door takes. **Pending Arne:** how a HubSpot-only finding should be recorded; until decided, leave it out.
 6. **Classify.** A fact about an existing deal: a row with its slug and `ballInCourt`. A milestone: a row
    with the suggested stage key. Someone new showing interest: `candidate: true`, `dealId` null, best-guess
    client. A lost deal's client writing again: a row noting it came back (same project) or a new candidate
@@ -214,3 +217,14 @@ Do not edit a copy anywhere else. Flipping the live format line is Mason's call 
 which is already working) before moving anyone's prompt: run it with a prompt that only says "follow the
 forge-daily-scan skill", and compare its files with a normal day's. Until that works, each person's prompt
 keeps carrying the rules.
+
+## Open decisions (all undecided; the steps above follow the recommended default)
+
+| # | Question | Recommended default | Who decides |
+|---|---|---|---|
+| 1 | Send the deal slug as `dealId`, or null as in guide v3? | Slug; null only for a new lead | Mason |
+| 2 | (Settled, no longer open) SpannerOS raises no "Proposal Sent?" or "Active Lead?" question from scan rows today; bd_053 would, not decided. | Bulletin `items` stay empty | Mason, if bd_053 is ever wanted |
+| 3 | Dollar figures in scan summaries | Keep them out | Mason |
+| 4 | How a run learns which clients are confidential (for code names) | The run prompt lists them | Arne |
+| 5 | How to record a HubSpot-only finding (`src` is gmail or slack only) | Leave it out | Arne |
+| 6 | v2 `payment_terms` may repeat a stated figure; this skill says no dollars | No dollars | Mason and Arne |
