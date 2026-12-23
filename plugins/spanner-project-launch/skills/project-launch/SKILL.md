@@ -1,15 +1,14 @@
 ---
 name: project-launch
 description: >
-  Automate the Spanner BD-to-PD Launch Checklist for new projects. Use this skill whenever someone says
+  Automate the Spanner BD-to-PD Launch Checklist for new projects. Use whenever someone says
   "launch a new project", "new project setup", "BD to PD checklist", "project kickoff", "set up a new program",
-  "start a new project", "program launch", "launch checklist", "new client project", "kickoff checklist",
-  or any variation of starting the BD-to-PD transition process. Also use when someone asks to
-  "automate project setup", "run the launch checklist", or references the BD-PD launch process.
-  This skill creates Notion pages, Project Tracker entries, Google Drive folders and templates,
+  "program launch", "launch checklist", "new client project", or any variation of starting the BD-to-PD
+  transition, and to resume or finish a launch already partly done ("run through the list", "what else can be done").
+  It creates Notion pages, Project Tracker entries, Google Drive folders and templates,
   the __SUMMARY forecast row, the Harvest project (via the planner's Provision script) and draft
-  deposit invoice, the SpannerOS project (staging, imported from Harvest), Slack channels and the #spanner-team win post, Google Calendar
-  meetings, and notification email drafts — then
+  deposit invoice, the SpannerOS project (prod, imported from Harvest), the Forge deal and its launch checklist,
+  Slack channels and the #spanner-team win post, Google Calendar meetings, and notification email drafts, then
   provides a punch list for the remaining manual steps.
 ---
 
@@ -21,7 +20,7 @@ for the steps that still need a human.
 
 ## Before You Start (read once per session)
 
-**Connectors needed:** Notion, Google Drive, Slack, Google Calendar, Gmail, Harvest (MCP), Supabase (MCP, for
+**Connectors needed:** Notion, Google Drive, Slack, Google Calendar, Gmail, Harvest (MCP), Supabase (read-only via db-read.sh, for
 SpannerOS staging) and the `~/Developer/spanner-planner` folder (Step 3.6), plus a browser tool
 (Claude's built-in browser pane, or Claude in Chrome) for the Google Sheets / Apps Script / Drive
 website steps. If any is missing, say which steps will fall back to the punch list and continue.
@@ -31,6 +30,13 @@ user signs in — never type credentials. The Apps Script steps also need a one-
 authorization per person (see Browser Automation Notes). **The Spanner account must be the
 browser's default Google account (`/u/0`).** Planner scripts fail when a personal account is
 signed in first. The tell is that scripts only work in an incognito window (Torence, 2026-09-30).
+
+**Resume first: a launch is often already partly done.** Before Step 0, check what exists, because BD often runs
+the skill weeks ahead (BD mode) or another session did part of it. Read, in this order: the Notion project page and
+its BD to PD Launch Checklist (count `- [ ]`), the Forge deal and its launch checklist on prod (Step 3.7), Harvest
+(`list_projects`, `list_invoices`), the SpannerOS program (`db-read.sh --prod`) and the BD Slack thread or brief.
+Then work only the open items, and say which ones you skipped because they were done. (Hexla MoGen, 2026-11-11:
+planner, Harvest, SpannerOS program, folders, deck and Slack channel all existed; the Forge deal did not.)
 
 **Permission prompts:** several steps write to company-wide files (the __SUMMARY forecast, the
 case-studies sheet, the rate tracker, DATA STACK, #spanner-team). The session may ask the user to
@@ -91,7 +97,7 @@ run weeks before launch, sometimes by BD and not the TPL. In BD mode:
   An unsent draft for a not-yet-won program blocks other posts in that channel. Put the win post
   text in the punch list, or schedule it well out (e.g. 2 months) if the user asks.
 - **Launch invoice:** put the paste-ready text in the checklist, but skip the 6b-0 Harvest draft and
-  the 6b email until it's signed.
+  the 6b Slack request until it's signed.
 - **Close-out:** never. The checklist stays In Progress until launch. On signature, re-run for the
   remaining items: uncheck F4, drop `[BD]`, set Agreement #, archive the agreement, then the invoice
   and win post.
@@ -149,12 +155,24 @@ the user. You need:
 - **Project description** — a brief summary of the project
 - **Program type** — T&M (Time & Materials) or Fixed Fee
 - **Signed agreement and PO** — Drive links (the Harvest setup and deposit invoice are built from them).
+- **One part of a bigger deal?** — If the agreement is Part 1 of an RFP or a phased program, ask whether the Forge
+  deal stays as that part (value = the signed fee) or covers the whole RFP, and whether later parts get their own deal.
+  (Skylight Buddy, 2026-11-13: the Trial deal was the whole RFP but carried the $12,000 Part 1 value.)
+- **NDA** — is an executed NDA in place? Spanner's Terms & Conditions say the agreement is governed by one.
+  Check the BD Slack channel first (Meditimer, 2026-11-03: "are we under NDA with Henry yet?" "not yet").
+  If not, add it to the Forge agreement summary's open items and the punch list, and tell the BD DRI.
   If there's neither (and no verbal go), confirm **BD mode** (see Important Context) and ask for the proposal link instead.
 
 ### Batch 2 — People
 - **BD DRI** — the Business Development person responsible (name or email)
 - **TPL (Technical Program Lead)** — who will lead the project
 - **Buddy** — the person providing close principal review and partnering with the TPL
+- **Contractors** — name, who leads, and whether Giles has approved. Look in the BD Slack channel first; the BD DRI's
+  team post (Skylight, 2026-11-12) usually names the leads, contractors, hours and kickoff dates. A contractor-led
+  program also needs the contractor agreement and insurance certificates on the punch list.
+- **If the TPL in the planner or SpannerOS differs from the latest Slack or email, update them to match** (Mason,
+  2026-11-13), in this order: planner `TPLName` (Sheet1 B8) first, because planner sync lets the sheet win; then
+  `projects.tpl_user_id` through a one-row prod script; then the Notion Project Tracker TPL and the Forge deal owner.
 
 ### Batch 3 — Dates & Phases
 - **Launch date** — when the project starts
@@ -163,11 +181,22 @@ the user. You need:
 - **Project phases planned** — which phases: Phase 0, Phase 1, Phase 2
 
 ### Batch 4 — Project-specific options
-- **Referral bonus?** — Does this program qualify for a referral bonus/commission? (Yes/No/NA)
-- **Uses contractors/partners?** — Will contractors or partners be involved? (Yes/No)
-- **Client uses Gmail?** — Determines whether to create an external shared Google Drive (Yes/No)
-- **Needs external Slack channel?** — Create a client-facing ext-CLIENTNAME-spanner channel? (Yes/No)
+Ask these in **one** AskUserQuestion batch, with your best guess first, so the user answers once. Look first, then
+ask only what you can't tell:
+- **Referral bonus?** — Does this program qualify for a referral bonus/commission? (Yes/No/NA). An existing client
+  is usually N/A.
+- **Uses contractors/partners?** — Will contractors or partners be involved? (Yes/No). No makes the Giles check, the
+  contractor forecast to Karina and Harvest's subbed-contractors item N/A.
+- **Client uses Gmail?** — Determines whether to create an external shared Google Drive (Yes/No). Check the deal's
+  contact emails: none on Gmail or Google Workspace (e.g. Proton Mail) means the external drive and its three
+  sub-items are N/A unless the client asks.
+- **Needs external Slack channel / any new Slack channels?** — Create a client-facing ext-CLIENTNAME-spanner
+  channel? (Yes/No). Mason sometimes says no new channels at all for a repeat client (Hexla, 2026-11-11).
 - **Needs shared CAD/whiteboard tools?** — Setup shared dev tools with client? (Yes/No)
+- **MSA?** — Look in Signed Agreements for the client's folder first. One agreement per program and no MSA means
+  the MSA item is N/A.
+- **Company lists now?** — Add to the rate tracker and future case studies list now, or wait for signature (3f).
+- **Exec review time** — the user may leave it open; then leave the meeting items open too.
 
 ---
 
@@ -449,14 +478,25 @@ any documents inside them.
       (`https://drive.google.com/drive/folders/<id>`), press Return, click the one result, then
       click **Add**. A "Adding shortcut…" toast confirms.
    4. Verify with `search_files` (`parentId = '<Program_Management id>' and mimeType =
-      'application/vnd.google-apps.shortcut'`).
-   Do this for the Exec Summary deck, and for the signed agreement once it's archived (3e).
+      'application/vnd.google-apps.shortcut'`); the result's `shortcutDetails.targetFileId` must be the file you meant.
+   Do this for the Exec Summary deck, for the signed agreement once it's archived (3e), and for the checklist's
+   **BD proposal folder** shortcut (the client's `{Client} - BD` folder in BD Proposals → the project folder).
+   **Not through the local file system** (tested 2026-11-13): `ln -s` inside the synced folder uploads a plain file of
+   type `inode/symlink`, not a Drive shortcut (the symlinks Drive shows for real shortcuts are one-way). Remove any
+   such test file. Use the Drive website, preferably in Claude in Chrome once the user is signed in to Google.
+   **If the Drive menus won't work in the browser pane**, don't keep trying. On Hexla (2026-11-11) the right-click
+   menu opened half off-screen in the narrow pane, **Organize** wouldn't open by hover or click, Shift+Z and the
+   menu's Ctrl+⌘+R did nothing, and viewport emulation stopped menus opening at all. The Drive MCP can't make
+   shortcuts (`create_file` has no shortcut target). Give the user three clicks (right-click the source → Organize →
+   Add shortcut → pick or paste the destination folder's URL), then verify with step 4.
 
 Save the project folder URL — add it to the Notion project page links.
 
 ### 3d. Create External Shared Drive (if client uses Gmail)
 
-If the client uses Gmail, create an external shared Google Drive folder:
+If the client uses Gmail, create an external shared Google Drive folder. If none of the client contacts use Gmail
+or Google Workspace, tick the external drive and its three sub-items N/A (in Notion and Forge) and say why:
+"client contacts aren't on Gmail; reopen if the client asks for a shared folder".
 - `title`: `{CLIENT_NAME} | Spanner`
 - `mimeType`: `application/vnd.google-apps.folder`
 
@@ -468,7 +508,10 @@ If the client uses Gmail, create an external shared Google Drive folder:
 
 Ask the user for the fully signed agreement (Drive link or file). If they provide it:
 - `copy_file` it into the Signed Agreements folder `1WdX33ToNSkRoIt5imdimEuKEHpCFmCS3` with
-  title `Spanner_{Client}_{Project}_Proposal_Fully_Signed_YYMMDD` (YYMMDD = signing date)
+  title `Spanner_{Client}_{Project}_Proposal_Fully_Signed_YYMMDD` (YYMMDD = signing date). If the client already
+  has a subfolder there (e.g. `Hexla (AlphaCor Agreement)`, `AlphaCor`), put it in that subfolder.
+- Paste its link on the Forge checklist's "Link the signed agreement" item (Step 3.7): that fills the program's
+  `proposal` link too. On signature, run the Forge `won` step with this link as the evidence.
 - Add a shortcut to it in the project's Program_Management folder (3c step 3)
 - Add the link to the Notion project page and check off the Agreement items
 If no agreement is available yet, leave it on the punch list.
@@ -488,14 +531,16 @@ runs** (client "Sandbox"). They are company-wide files, so:
    Rows are alphabetical by Client (col B). Columns: A Priority, B Client, C TPL,
    D Calendar Year, E On SpannerPD Website, F Program(s), G Public Link, H Client ask,
    I What we did, J Notes, K Collateral located.
-   - **Don't insert a row.** Add the entry in the first empty row at the bottom of the list
-     (read col B via the name box to find the last filled row), then **sort by Client**:
-     use the filter on the header row (row 3) → Client (col B) → **Sort A → Z**, so the whole
-     filtered table re-sorts together. (Not yet proven — verify after.)
+   - **Insert one row at the client's alphabetical spot** (proven on Hexla, 2026-11-11, through the Sheets MCP).
+     Read col B (`get_values Sheet1!B1:B300`) to find the rows the client falls between, insert one row there with
+     `insert_dimension` (Sheet1 is `sheetId` 0; `startIndex` = row − 1, `inheritFromBefore: true`), then write
+     B..H with `update_values`. The row sits inside the sheet's sorted filter range (rows 3–263), so nothing else
+     moves. Don't append-and-re-sort: re-sorting reorders a shared sheet other people work in.
+     **Don't use `append_values` on this sheet** (Skylight, 2026-11-13): with range `Sheet1!A3` it wrote into the blank
+     spacer row 4, and moving the row afterwards left an extra blank row to delete.
    - Fill B (client), C (TPL first name), D (launch year), F (project name); H if the
      proposal summary is available; J only for test runs. Leave the rest blank.
-   - Fill the row completely before sorting. After the sort, read col B around the client's
-     alphabetical position and confirm the new row landed there with all its cells intact.
+   - Read the row back with its neighbors above and below, and confirm every cell landed.
 2. **Project rate tracker** (Notion `448dc1dfe5c64845904daf600a34eeb6`, "Rates for Active
    Programs"). Add one line with the program name under **# Fixed Fee Programs** or the
    current **# T/M … Rates** heading, in alphabetical position, matching the existing style
@@ -505,8 +550,8 @@ runs** (client "Sandbox"). They are company-wide files, so:
    the __SUMMARY sheet in 3a-2.
 
 Status as of v1.7.1 (2026-09-28 Sandbox-Mason run): the case-study row fill, the rate-tracker
-line, DATA STACK Allow access and __SUMMARY Allow access are all proven. The append-then-sort
-method for item 1 is new and not yet proven — verify after writing and report what you see.
+line, DATA STACK Allow access and __SUMMARY Allow access are all proven. Inserting the case-study row at its
+alphabetical spot is proven too (Hexla, 2026-11-11); append-then-sort is retired.
 
 ---
 
@@ -566,12 +611,15 @@ What the script does:
 - `list_project_assignments` (tasks + users) and `get_project_budget` on the new ID; compare to the preview.
 - Compare `list_projects` `starts_on`/`ends_on` with the agreed launch and end dates. On Timeless Way,
   Harvest ended Oct 26 while the agreed date was Oct 30. Flag any difference; the user fixes it in Harvest.
+  **Also compare the planner's Launch Date (B15) and week offset (G28) and Harvest's `starts_on` with the real kickoff.**
+  When kickoff slips after signing (Skylight Buddy: planner and Harvest said Nov 9, launch moved to Nov 16), the planner
+  date is Claude's to update in the browser (Step 3a, name-box method); Harvest's dates are the user's.
 - Remove any stray task with `remove_task_from_project` only if the user approves.
 - Add the Harvest link to the Notion project page; check off the Harvest items on the checklist.
 - Invoice values (PO number, due-date terms) are **manual in Harvest** — the API can't set them. Put the paste-ready
   values in the checklist's Harvest item (code blocks).
 
-## Step 3.6: SpannerOS Project (staging, after Harvest Create)
+## Step 3.6: SpannerOS Project (prod, after Harvest Create)
 
 SpannerOS gets the project **from Harvest**; nobody types it in. The planner repo's importer has a
 single-project mode that creates the client (if it's new), the project (linked by `harvest_project_id`,
@@ -579,16 +627,37 @@ with the display ID `{CODE}-NNN` assigned by a database trigger) and its role sl
 scheduled Harvest sync brings in hours on its own. That sync only runs the `time` leg and never creates
 projects, so this step is the only way a new project gets in.
 
-**Staging only for now (Mason, 2026-09-29):** staging = `cutkctzmojpgbwtoaiic`. This skill never writes
-to prod (`lyerknxfxesoecmpipip`). Don't use the app's **New project** form: it creates the row without the
-Harvest link. (Proven path: Sandbox-Mason Harvest `49283299` → `SAN-001`, 2026-09-29.)
+**Database refs (corrected 2026-10-29, after go-live):** **prod = `cutkctzmojpgbwtoaiic`**, staging =
+`jhtdnvmuaiibgduclsif`, `lyerknxfxesoecmpipip` is abandoned (never write to it). Real launches go to
+**prod**. Prod writes happen only when Mason says so in this session (he did for Blonglo, 2026-10-29) and
+only through a script he confirms: write `scripts/prod-<project>-launch.sh` with a dry run by default and
+one y/N before any write. Never use the service-role
+key outside that script's own shell. Test runs (client Sandbox) still go to staging with `.env.staging.local`.
+**Launch script contract (2026-11-04, Meditimer):** argument order never matters: an optional step name
+(`forge|program|fix`), `--commit`, `--yes`; anything else stops the script. No `--commit` = dry run.
+`--commit` alone asks y/N on a terminal and refuses (writes nothing) when there's no terminal. `--commit --yes`
+answers its own prompts. Copy the arg loop and `ask()` from `scripts/prod-meditimer-launch.sh`.
+**Who runs it:**
+- **Claude Code (preferred):** Claude runs the dry run itself and shows Mason the key lines. It runs
+  `--commit --yes` only after Mason says to commit **that step** in chat; a "go ahead" for an earlier step
+  doesn't carry over. Each run is one step; never chain two commits in one command.
+- **Cowork:** the shell can't reach Harvest or Supabase (see Network), so hand Mason the command block and he
+  runs it in Terminal without `--yes` and types `y`.
+- **Dry runs are Claude's.** Claude Code runs any launch script's dry run by itself, any time, with no ask: a dry run
+  writes nothing (Mason, 2026-11-13). Only `--commit` waits for Mason's word.
+- **Migration runners** (`scripts/live-*.sh` in spanner-planner): when Mason asks in chat ("commit on staging",
+  "prod"), Claude Code may run them itself: dry run first, then `--commit`, then read the catalog back with
+  `db-read.sh`. A runner that refuses `--yes` on prod and always asks y/N (e.g. `live-119.sh`) stays Mason's:
+  never pipe a `y` into it. Check whether another session already applied it first (`--verify-only` writes nothing).
+Don't use the app's **New project** form: it creates the row without the
+Harvest link. (Proven paths: Sandbox-Mason Harvest `49283299` → `SAN-001`, staging; Blonglo Harvest `49526563` → `AABP-001`, prod, 2026-10-29.)
 
 **Needs:** `~/Developer/spanner-planner` as a connected folder (request it if missing) with its
-`.env.staging.local`, plus the Supabase connector. Needs from earlier steps: `HARVEST_PROJECT_ID` (3.5d),
+`.env.local` (prod) or `.env.staging.local` (test runs), plus `scripts/db-read.sh --prod|--staging` for read-only checks. Needs from earlier steps: `HARVEST_PROJECT_ID` (3.5d),
 the planner's spreadsheet ID (3a), the TPL's email, the current phase, the PO number, and the payment terms the
 user accepted in the Provision preview.
 
-### 3.6a Pre-check (Supabase MCP `execute_sql`, staging, read-only)
+### 3.6a Pre-check (read-only: `scripts/db-read.sh --prod "<one statement>"`)
 ```sql
 select p.id, p.display_id, p.name, c.name as client, c.code
 from projects p join clients c on c.id = p.client_id
@@ -596,33 +665,45 @@ where p.harvest_project_id = {HARVEST_PROJECT_ID};
 ```
 If a row comes back, the project is already in SpannerOS: skip to 3.6d.
 
-### 3.6b Dry run (device_bash in the repo; writes nothing)
+### 3.6b Dry run (in the repo; writes nothing)
 ```bash
-cd "$HOME/mnt/spanner-planner"
-set -a; . ./.env.staging.local; set +a
-case "$NEXT_PUBLIC_SUPABASE_URL" in *cutkctzmojpgbwtoaiic*) ;; *) echo "REFUSING: env is not staging"; exit 1;; esac
+cd ~/Developer/spanner-planner
+set -a; . ./.env.local; set +a          # prod; use .env.staging.local for test runs
+case "$NEXT_PUBLIC_SUPABASE_URL" in *cutkctzmojpgbwtoaiic*) ;; *) echo "REFUSING: env is not prod"; exit 1;; esac
 npm run sync:harvest -- --legs=clients,projects,assignments --harvest-project={HARVEST_PROJECT_ID}
 ```
-Always keep the `case` guard: `.env.local` in that repo points at **prod**. Read the output:
+Always keep the `case` guard (swap the ref when targeting staging). The Harvest token is Mason's, so the run goes through his terminal. Read the output:
 - The `single project:` lines must name this client and project, with the project `new`.
 - Any `⚠ link` / `✗ ambiguous` line, flagged budget, unmatched task or **new client** means stop and show the user.
-- **New client:** the dry run proposes a 2–4 letter code in `scripts/output/harvest-client-codes.csv`.
-  The code is **permanent** (every display ID for that client uses it). Show the suggested code
-  and wait for the user to approve it or pick another. Then copy the CSV to
-  `scripts/output/harvest-client-codes.approved.csv`, set `approved_code` on that row, and pass
-  `--codes-file=scripts/output/harvest-client-codes.approved.csv` at commit. Handle a flagged budget
-  or task the same way (`--budgets-file` / `--tasks-file`, see `npm run sync:harvest -- --help`).
+- **New client:** the client code is **generic, assigned by the database**: the next unused four-letter code
+  counting up from AAAA (migration 102; Mason, 2026-10-26). **Never suggest, approve or pick a code**, and
+  don't ask Mason for one. Leave `approved_code` blank in the codes CSV (or set it to the next free
+  generic code, e.g. AABP) and pass `--codes-file`. The importer's mnemonic suggestion (BLO, TIM) is
+  ignored. (Mistake 2026-10-29: Blonglo got BLNG, fixed to AABP before any project existed.)
+- **A new client needs two commits:** first `--legs=clients --commit`, then a projects dry run to regenerate
+  `scripts/output/harvest-project-budgets.csv`, copy it, then `--legs=projects,assignments --commit
+  --budgets-file=<copy>`. One commit skips the project ("not in the approved budgets CSV").
+  Handle a flagged task the same way (`--tasks-file`, see `npm run sync:harvest -- --help`).
+- **An existing client linked by name needs the same two commits.** When the client already exists in
+  SpannerOS without a `harvest_client_id` (e.g. a Forge client renamed before the import), the dry run shows
+  `link` for the client but skips the project ("client not imported") until `--legs=clients --commit
+  --codes-file=<copy>` has run. Put both commits in the launch script with an `ask` between them
+  (Meditimer, 2026-11-04: `scripts/prod-meditimer-launch.sh`).
+- Always invoke launch scripts as `bash scripts/<name>.sh`: the executable bit can be lost when Claude
+  edits the file through the bridge ("permission denied").
 
 **Network:** as of 2026-09-29 the Cowork shell can't reach `api.harvestapp.com` or `*.supabase.co`
-(HTTP 000). If the run fails on the network, don't work around it. Give the user the exact
-command block to paste into Terminal on their Mac, and continue from the output they paste back.
+(HTTP 000). Claude Code runs on Mason's Mac and can. In Cowork, if the run fails on the network, don't work
+around it: give the user the exact command block to paste into Terminal on their Mac, and continue from the
+output they paste back.
 
 ### 3.6c Commit, only after the user says yes
 Same command block with `--commit` added, plus any approved `--*-file` flags. Show the user the
 counts it reports.
 
-### 3.6d Fill the fields the importer leaves blank (Supabase MCP, staging, one row)
-Show the user the values first. Then run this against **the one project id** from 3.6a/3.6f, never a broader `where`:
+### 3.6d Fill the fields the importer leaves blank (one row, inside the launch script)
+Show the user the values first. Put the update in the launch script (a small tsx script is fine; Blonglo used
+`scripts/blonglo-fill-fields.ts`) so it runs against **the one project id** from 3.6a/3.6f, never a broader `where`:
 ```sql
 update projects set
   tpl_user_id = (select id from users where lower(email) = lower('{TPL_EMAIL}') and is_active),
@@ -639,14 +720,14 @@ returning display_id, tpl_user_id, phase, po_number, payment_terms_days;
 - Use the payment terms the user accepted in the Provision preview (for example, PO Net 45 over agreement Net 30).
 
 ### 3.6e Register the planner for planner sync
-The two-way planner ⇄ staging sync covers only the planners listed in `scripts/input/planner-sync.json`
+The two-way planner ⇄ SpannerOS sync covers only the planners listed in `scripts/input/planner-sync.json`
 (gitignored, local). Add
 `{ "docId": "{PLANNER_SPREADSHEET_ID}", "note": "{Client} | {Project} ({DISPLAY_ID})", "enabled": true }`
 to `planners` with a python read-modify-write. Skip it if the docId is already there. If the file is missing,
 tell the user; don't create it. Then run a dry run: `npm run sync:planners -- --project={DISPLAY_ID}`
 (use the same network fallback as 3.6b). The 2-hour timer commits on its own. Run `--commit` now only if the user asks.
 
-### 3.6f Verify (Supabase MCP, staging)
+### 3.6f Verify (`scripts/db-read.sh --prod`, one statement per call)
 ```sql
 select p.id, p.display_id, p.name, c.code, p.harvest_project_id, p.agreement_type, p.status,
        u.email as tpl, p.phase, p.po_number, p.payment_terms_days,
@@ -657,23 +738,118 @@ left join users u on u.id = p.tpl_user_id
 left join project_budgets b on b.project_id = p.id
 where p.harvest_project_id = {HARVEST_PROJECT_ID};
 ```
-Compare the roles with the Harvest tasks from 3.5d. Save `DISPLAY_ID`, put `SpannerOS (staging): {DISPLAY_ID}`
+Compare the roles with the Harvest tasks from 3.5d. Save `DISPLAY_ID`, put `SpannerOS (prod): {DISPLAY_ID}` (staging for test runs)
 on the Notion project page (Step 7), and check off the item if the checklist has one.
+
+### 3.6g Fill the program links (SpannerOS `project_links`, same launch script)
+The project's link strip takes kinds `notion`, `slack`, `drive`, `external_drive`, `proposal`, `exec_deck`, `planner`,
+`shared_tools` (Harvest is not a kind; it is attached by `harvest_project_id`). After Steps 2-5 exist, upsert the
+ones with a real URL, **only where that kind has no URL yet**: `notion` = project page, `slack` = internal channel,
+`drive` = project Drive folder, `planner`, `exec_deck`, `proposal` = archived signed agreement, `external_drive` and
+`shared_tools` if created. Skip any "add link here" placeholder. (Blonglo used `scripts/blonglo-links.ts`; the pattern
+is `scripts/load-program-links-261014.sql`.) Verify with `db-read.sh` on `project_links`.
+
+**The `notion` and `drive` links are required, not optional** (Mason, 2026-11-04; spec WF-31). SpannerOS deliverable cards link first to **this program's own copy** of each kit item: its Notion page and databases (the PRD database, the Phase 0 and Phase 1 checklists, action items, EIL) and its Drive files (e.g. the tactical plan in `Program_Management`). The app resolves those copies from the program's `notion` page and `drive` folder links by title, replacing the kit's `[Client] | [Project] |` prefix, and falls back to the master template with a "link a file" button. So: fill both links on every launch, keep the kit's page and file titles unchanged apart from the prefix, and report any kit item you renamed or skipped in the punch list. Never link one program's pages from another program, and never use a live program's page as a template source; masters are the PD Wiki process pages, Google Docs Templates and the `_Template_ [Client] | [Project] | New Program Starter Kit` page.
 
 On **test runs**, the Sandbox variant imports as its own client (Sandbox-Mason → `SAN`). Add its
 SpannerOS rows to the cleanup list. Deleting them is the user's call; Claude never deletes them.
 
 ---
 
+## Step 3.7: Forge Deal and the Forge Launch Checklist (prod)
+
+Forge is SpannerOS's pipeline. Every launch has a **deal** there, and since 2026-11-11 the deal carries the
+**F4 launch checklist**: the same BD to PD checklist as Notion, kept in step with it, on prod. Claude reads prod
+with `db-read.sh --prod`; writes go through a small launch script with the same contract as Step 3.6
+(dry run by default, `--commit`, `--yes` only after Mason says "commit" for that step).
+
+### 3.7a Find the deal
+1. Prod (`db-read.sh --prod`, one statement each):
+   `select d.id, d.name, d.stage, d.project_id, c.code from deals d left join clients c on c.id = d.client_id
+   where c.code = '{CODE}' or d.name ilike '%{project word}%';`
+   Imported Trial deals are keyed `source = 'manual'` + `source_record_id = '<Trial doc id>'` (unique).
+2. Not on prod? It may only be in the **Forge Trial** (Arne's page, created after the October import). Ask Mason
+   for the Forge Trial link, then read its `deals` collection with `ArtifactData` (`action: list`, `out_dir` set)
+   and open the doc for this deal (doc id e.g. `alphacor-mogen`). Its fields: `client`, `project`, `owner`, `cp`
+   (latest checkpoint), `dates` (per checkpoint), `contacts`, `evidence[]`, `next`, `notes`, `channel`/`channelId`,
+   `hist`. The Trial is someone else's data: read only, never write to it.
+
+### 3.7b Create or fill the deal (launch script, step `deal`)
+Write `scripts/{client}-forge-deal.ts` + `scripts/prod-{client}-forge.sh` in `~/Developer/spanner-planner`, copying
+the Hexla MoGen pair (`scripts/hexla-mogen-forge-deal.ts`, `scripts/prod-hexla-mogen-forge.sh`; Meditimer's
+`scripts/meditimer-forge-update.ts` for an existing deal). The `deal` step refuses if a deal already exists and writes:
+- `deals`: `source 'manual'`, `source_record_id` = Trial doc id, `client_id` (the **paying** client), `project_id` = the
+  SpannerOS program (one deal per program), `name` `{Client} | {Project}`, `stage` from the latest checkpoint's
+  `maps_to`, `value` = engineering budget, `owner_user_id` (BD DRI), `engagement_type`, `expected_start/close`,
+  `ball_in_court`, `next_step`, `scan_notes`, `slack_channel(_id)` = the private BD channel, `launch_list 'full'`.
+- `deal_checkpoints`: every checkpoint up to the latest, in order (`lead, call, qdm, sdef, psent, gah, agr`); a
+  missing date takes the next known date, as the Trial importer does. **BD mode stops at Agreement Sent (`agr`).**
+- `deal_stage_history`: **one row per checkpoint when its date is known** (`raw_to_stage` `{key} (Forge Trial)` or
+  `{key} (imported)`, `changed_at` that date at 12:00 UTC, `from_stage`/`to_stage` as the importer writes them: `gah`
+  and `agr` are `proposal` > `proposal`, `cwon` is `proposal` > `won`). When a checkpoint has **no known date**, write a
+  single row for the furthest checkpoint you do know, name the undated one in its `raw_to_stage` (e.g. `agr (Forge
+  Trial; Proposal Approved undated)`), and never date a row "now" (Mason, 2026-11-13). Then `deal_contacts`, `deal_evidence` (the Trial's evidence plus the BD
+  brief and signing news, newest last, each with its link), `deal_agreement_summaries` from the agreement: type,
+  fee + fee note (the fee table), status, schedule, payment, terms, program ref, `facts[]`, `open_items[]`
+  (unsigned, NDA not found, no PO, deposit not drafted).
+Dry run, show Mason the key lines, commit on his word, then read it back.
+
+**An existing deal that is stale** (Skylight Buddy, 2026-11-13: the program existed and the deal sat at Proposal with
+no value while the Trial said Closed Won): don't recreate it. Re-read the Trial's `deals/{doc}` and write an update
+script (worked example: `scripts/skylight-buddy-deal-261113.ts` + `scripts/prod-skylight-buddy-deal.sh`) that, for that one deal
+only, adds the missing checkpoints and their history rows, patches the deal facts and `next_step`, inserts the agreement
+summary if none, inserts evidence prod lacks (match on `summary` or `source_record_id`) and inserts launch ticks that
+aren't already set. Never change the owner, the Slack channel or the program link in that script.
+
+### 3.7c The Forge launch checklist
+- It opens at Closed Won, or **earlier on request** (BD mode: "start the launch checklist" on the deal page). It
+  gates Launch Checklist Complete: every item done or N/A.
+- **Tick it in step with Notion.** Write the states through the script's checklist step (`na` in the Hexla script:
+  a `NA_KEYS` list and a `DONE_KEYS` list, upserted to `deal_launch_items`), or the user clicks them on the deal page.
+  Don't tick items SpannerOS derives: `program` (deal linked), link items whose program link exists, `hv_link`
+  (program on Harvest).
+- **Link items take the link on the item** (bd_018). Paste it on the deal page, or call
+  `set_deal_launch_link(deal, key, url, kind)`: a program link kind is written to the program's link strip and the
+  item ticks; Harvest and the external Slack channel stay on the item (`deal_launch_items.link_url`) for Step 7.
+- Item map, Notion → Forge key:
+
+| Notion checklist item | Forge key |
+|---|---|
+| Tag the opportunity as Won · bookings sheet · referral · win email/post | `hs_won` · `bookings` · `referral` · `win_email` |
+| Rate tracker · future case studies | `rate_tracker` · `case_list` |
+| Archive the signed agreement · add its link · MSA | `agr_archive` · `agr_link` · `msa` |
+| Project Tracker · BD DRI/TPL/Buddy · TPL DTO pick · project info | `tracker` · `people` · `dto_tpl` · `facts` |
+| Create planner · link it · baseline · forecast as Pending · TPL named | `pl_create` · `pl_link` · `pl_baseline` · `pl_forecast` · `pl_tpl` |
+| Discuss assignments · loop Giles on contractors · assign/load staff | `pl_assign_talk` · `pl_contractors` · `pl_staff` |
+| `__SUMMARY` · DATA STACK · contractor forecast to Karina · untick BD · drop [BD] | `pl_summary` · `pl_datastack` · `pl_ctr_forecast` · `pl_bd_untick` · `pl_bd_prefix` |
+| Harvest set up · FF payment plan · subbed contractors · Harvest link · Harvest ID | `hv_setup` · `hv_ff_plan` · `hv_subs` · `hv_link` · `hv_id` |
+| Draft deposit invoice · review it · Karina sends | `inv_draft` · `inv_review` · `inv_send` |
+| Drive folder · template copy · its link · agreement shortcut · BD folder shortcut | `dr_create` · `dr_template` · `dr_link` · `dr_agr` · `dr_bd` |
+| External drive · its link · TPL manager · two more people | `dr_ext` · `dr_ext_link` · `dr_ext_mgr` · `dr_ext_two` |
+| Exec deck · its link · dashboard slide | `ex_deck` · `ex_link` · `ex_dash` |
+| Internal Slack · external Slack · shared tools | `sl_int` · `sl_ext` · `sl_tools` |
+| Exec reviews · internal kickoff · client kickoff | `mt_exec` · `mt_internal` · `mt_client` |
+
+  Notion's "SpannerOS" section has no Forge items (the `program` item covers it).
+- **On signature** (step `won`, needs `--agreement=<signed URL>`): tick `cwon` with the agreement as evidence, stage
+  `won`, ball to Spanner, agreement summary status "Fully signed", tick `agr_archive`/`agr_link`. Launch Checklist
+  Complete (`chk`) is ticked in the app once every item is done or N/A; the close-out rule below still applies.
+
 ## Step 4: Slack Setup (Automated)
 
 ### 4a. Create Internal Project Channel
 
-Create it with `slack_create_conversation` (`channel_name`, `is_private` as the user prefers;
-always private on test runs):
-- Internal channel: `{client-name-lowercase}-{project-short-name}`
-- External channel (if needed): `ext-{client-name-lowercase}-spanner` — **must be private**
-If the connector refuses, give the user the exact names to create manually.
+Create it with `slack_create_conversation` (Torence, 2026-11-04):
+- **Internal project channel: public**, named for the **client only**: `{client-lowercase}` (e.g. `#meditimer`).
+  Only when the client already has a channel for an earlier, unrelated program does the new one add the
+  project name (Skylight is the example). Search for an existing `#{client}` channel first.
+- **BD channels are the private ones** (`bd-{client}`, created by Forge). They stay as BD history and are not
+  the program channel. If the client was renamed at launch (Henry Horowitz → Meditimer), check the BD channel
+  name and the Forge deal's `slack_channel` agree.
+- External channel (if needed): `ext-{client-lowercase}-spanner` — **must be private**.
+- Test runs: internal channel private, to keep public noise down.
+Creating a channel is a write in a shared app: confirm the name with the user before creating it. If the
+connector or the session refuses, give the user the exact name to create manually.
 
 ### 4b. Post Launch Announcement
 
@@ -735,29 +911,41 @@ Format (match the team's existing launch posts):
 
 After the Harvest project exists, create the launch invoice as a **draft** with `create_invoice` (drafts can't be sent
 through the MCP; never send). T&M: the agreement's Deposit. FF: Payment 1.
-**Tin projects have no launch invoice** — skip 6b-0 and 6b for Tin (the Tin checklist has no Launch invoice section).
+**Tin projects have no launch invoice** — skip 6b-0 and the 6b Slack request for Tin (the Tin checklist has no Launch invoice section).
 **BD mode:** skip 6b-0 and 6b too. Still put the paste-ready invoice text in the checklist for launch day.
 - `client_id`: the project's client; `issue_date`: today; `payment_term`: `upon receipt` (agreement Deposit Net 0)
 - `purchase_order`: the PO number
 - `subject`: `Product Development and Engineering | {Project} | Launch Deposit` (prefix `[TEST] ` on test runs)
 - one line item: `kind` **`Launch Deposit`**, `description` `Launch Deposit — Engineering ({pct}% of ${engBudget} estimate)`,
   `quantity` 1, `unit_price` deposit, `project_id` the new project
-- `notes`: `Engineering deposit per agreement dated {date}: ${depositEng} ({pct}% of ${engBudget} engineering estimate) + ${depositMat} materials. Applied 50% against the first invoice and 50% against the second.`
+- `notes`: `Engineering deposit per agreement dated {date}: ${depositEng} ({pct}% of ${engBudget} engineering estimate) + ${depositMat} materials.`
+  Add "Applied 50% against the first invoice and 50% against the second." **only if the agreement says so**: read
+  the agreement first (Hexla's didn't). Say "No materials" when there are none, and name the PO only if there is one:
+  an agreement headed "Terms for Blanket Purchase Order" means a PO may still come.
   (test runs: start with `SANDBOX TEST — DO NOT SEND.`)
+- **Fixed fee, Payment 1** (Skylight Buddy, 2026-11-13: $7,200 of $12,000, Net 0, no PO): subject `Product Development and
+  Engineering | {Project} | Payment 1`, line `Payment 1 — Upon fully signed agreement ({pct}% of ${fee} fixed fee)`
+  with `kind` `Launch Deposit`; notes name the agreement date, the payment, and when Payment 2 is invoiced and its
+  terms. No deposit-crediting sentence, since Payment 1 is not a deposit.
 - The MCP **can't edit invoices**. Verify with `get_invoice`; anything wrong is fixed by the user in Harvest.
 - Add a checklist item under **Launch invoice**: "Review and update the draft invoice in Harvest", with the subject,
   description, PO number and notes in `plain text` code blocks, the due date, and "Type: Launch Deposit".
 
-### 6b. Draft Launch Invoice Request
+### 6b. Launch Invoice Request (Slack, not email)
 
-Use `create_draft` to draft the invoice request:
-- `to`: [Karina's email — ask user to confirm]
-- `cc`: [TPL, Arne, Giles, Mason, Torence — ask for emails or use known addresses]
-- `subject`: `Launch Invoice Request: {Client} | {Project Name}`
-- `body`:
-  - For T&M programs: "Please prepare the Deposit invoice as designated on page 1 of the agreement"
-  - For FF programs: "Please prepare Payment 1 as designated in the payment schedule"
-  - Include project name, client, and TPL contact, and the Harvest draft invoice number from 6b-0
+Since 2026-11-13 (Mason) the launch invoice request goes to Karina **by Slack**, not by email. Save it as a **Slack draft**
+with `slack_send_message_draft` in the finance group DM (`C07PRU0U1GA`: Karina, Mason, Arne, Giles, Torence; add the TPL if
+they aren't in it). Mason reviews and sends it himself. Don't create a Gmail draft for this.
+- Mention Karina, the TPL, Arne and Giles (look up their Slack ids with `slack_search_users`).
+- Say the program has launched (kickoff date) and the launch invoice needs a review in Harvest, with the **Harvest invoice link**
+  (`https://spannerpd.harvestapp.com/invoices/{id}`) and the draft number from 6b-0.
+- State what it is: T&M, the agreement's Deposit; FF, Payment 1 as designated in the payment schedule. Give the amount, due
+  term and PO (or "no PO").
+- Ask Karina to send it to the client when it looks right, and to say what she changes so the process can be updated.
+  (Skylight Buddy, 2026-11-13: Mason sent exactly this; her own invoices use item type "Design & Engineering", so expect edits
+  to the item type and subject.)
+- Draft in Mason's voice (`mason-voice`). Leave the message alone once drafted: the tool can't edit a draft, and a second draft
+  in the same channel replaces or duplicates it.
 
 ### 6c. Draft Contractor Forecast Notification (if applicable)
 
@@ -780,7 +968,28 @@ generated links using `notion-update-page`:
 - Google Drive folder link
 - External shared drive link (if created)
 - Harvest link (`https://spannerpd.harvestapp.com/projects/{id}` after Create)
-- SpannerOS display ID (`SpannerOS (staging): {DISPLAY_ID}`, Step 3.6)
+- SpannerOS display ID (`SpannerOS (prod): {DISPLAY_ID}`, Step 3.6)
+
+**Copy links saved on the Forge checklist into Notion.** People paste links on Forge checklist items (Step 3.7c);
+SpannerOS writes the program-kind ones to the program, and the rest wait on the item. On every run, read both:
+`select item_key, link_url from deal_launch_items where deal_id = '{DEAL_ID}' and link_url is not null;` and
+`select kind, url from project_links where project_id = '{PROJECT_ID}' and url is not null;` (`db-read.sh --prod`).
+Then put each link where Notion shows it, with `notion-update-page` → `update_content`:
+
+| Forge item / program link | Notion project page line | Notion checklist item to tick |
+|---|---|---|
+| `pl_create`/`pl_link` · `planner` | Internal Share Only → Budget Resource Planner | Planner → "Add link to main project Notion page" |
+| `ex_deck`/`ex_link` · `exec_deck` | Internal Share Only → Exec Review Deck | Exec Summary → "Add Exec Summary link…" |
+| `dr_create`/`dr_link` · `drive` | Internal Share Only → Internal Program GDrive | Project folders → "Add link to main project Notion page" |
+| `sl_int` · `slack` | Internal Share Only → Slack (same line as the GDrive) | — |
+| `agr_archive`/`agr_link` · `proposal` | Internal Share Only → Proposal/Agreement | Agreement → "Add link to main project Notion page" |
+| `hv_link` (item link) | Internal Share Only → Harvest | Harvest → "Add Harvest link…" |
+| `dr_ext`/`dr_ext_link` · `external_drive` | External Share → External Share GDrive | External drive → "Add link…" |
+| `sl_ext` (item link) | External Share list (add a line) | Slack → external channel |
+| `sl_tools` · `shared_tools` | External Share list (add a line) | Shared tools |
+
+Replace an `[add link here]` placeholder or a missing link; if Notion already has a **different** link, ask which is
+right instead of overwriting. Report what you copied.
 
 ---
 
@@ -814,9 +1023,9 @@ List only what's still open — drop anything Claude completed in this run.
 - [ ] For Fixed Fee: confirm payment plan with BD DRI in Harvest
 - [ ] Note any subbed contractors/partners and their budgets
 
-### SpannerOS (staging)
-- [ ] **Run the import in Terminal** (only if the Cowork shell couldn't reach Harvest/Supabase) — command block from Step 3.6b/c
-- [ ] **Approve the new client code** (only for a new client). The code is permanent.
+### SpannerOS (prod)
+- [ ] **Say "commit" for each launch-script step** (Claude Code runs it with `--yes`), or in Cowork run it in Terminal and type y — script from Step 3.6
+- [ ] **Forge:** commit the deal step and the checklist step (Step 3.7); on signature, the `won` step with the signed agreement link
 - [ ] Add the planner to `scripts/input/planner-sync.json` (only if Claude couldn't)
 
 ### Shared Tools (if applicable)
@@ -824,7 +1033,7 @@ List only what's still open — drop anything Claude completed in this run.
 
 ### Drafts to Send
 - [ ] **Review and send** the #spanner-team win post (if left as a Slack draft)
-- [ ] **Review and send** the launch invoice request draft
+- [ ] **Review and send** the launch invoice request (a Slack draft in the finance group DM)
 - [ ] **Review and send** the contractor forecast notification (if applicable) — attach forecast screenshot first
 
 ### Final Steps (gated — see Close-out Rule)
@@ -833,10 +1042,21 @@ List only what's still open — drop anything Claude completed in this run.
 
 ---
 
+## Step 9: Close the Loop in the BD Thread
+
+Reply in the BD brief's Slack thread (usually in `bd-{client}`), tagging the BD DRI and TPL: a link to the Forge deal
+(`https://os.spannerpd.com/forge/{DEAL_ID}`) and the program (`https://os.spannerpd.com/programs/{display-id}`),
+how far the launch checklist is (rough share done or N/A), what's still open, and what to do on signature (paste the
+signed agreement link on "Link the signed agreement"). Write it in Mason's voice (`mason-voice` skill), show the
+text, and post only after he says so. Slack's markdown links break on a `|` inside the label: use `·` there.
+
+---
+
 ## Execution Flow
 
 When running this skill, follow this sequence:
 
+0a. **Resume first** — read what already exists (Before You Start) and work only the open items
 0. **Create project page** (Step 0) — Instruct user to click the Notion template button, then collect the new page URL
 1. **Gather info** (Step 1) — Use AskUserQuestion in 2-3 batches
 1b. **Decide launch vs. BD mode** — no signature, PO or verbal go means BD mode (Important Context). In BD mode, look for an existing [BD] planner before creating one.
@@ -844,19 +1064,21 @@ When running this skill, follow this sequence:
 3. **Populate Notion pages** (Step 2) — Rename project page, all `[Client] | [Project]` subpages & the checklist, populate tracker entry, add to launch checklists
 4. **Set up Google Drive** (Step 3) — Create Planner via template script with launch date, duration and budgets set in the dialog (saved to Budget Forecast Tool folder), check B12–B15 and G28, set TPL, approve J1:L1, load the Baseline from the proposal, add it to the __SUMMARY ProjectURLs range, generate Exec Summary deck via Planner → Generate Exec Summary Deck (saved to 00__Exec_Summaries folder), copy template folder structure to Studio > Projects, add exec summary shortcut to project's Program_Management folder, archive the signed agreement if provided (3e), then the company lists (3f)
 4b. **Set up Harvest** (Step 3.5) — Write agreement JSON to the planner's Harvest Setup tab, MCP pre-checks, user clicks Create, MCP verify, add Harvest link
-4c. **Set up SpannerOS** (Step 3.6, staging only) — pre-check, single-project import dry run, user OK (and client code if new), commit, fill TPL/phase/PO/terms, register the planner for sync, verify
+4c. **Set up SpannerOS** (Step 3.6, prod with Mason's say-so) — pre-check, launch script dry run, Mason's y, generic client code if new (two commits), commit, fill TPL/phase/PO/terms, register the planner for sync, verify
+4d. **Forge** (Step 3.7) — find or create the deal (from the Trial if it's only there), link it to the program, start its launch checklist (early in BD mode), tick it in step with Notion
 5. **Set up Slack** (Step 4) — Create channels or instruct user
 6. **Set up Calendar** (Step 5) — Ask for meeting times, then create events
-7. **Notifications** (Step 6) — draft deposit invoice in Harvest (6b-0), #spanner-team win post, invoice request draft, contractor forecast draft
-8. **Update Notion with links** (Step 7) — Add all generated links back to the project page
+7. **Notifications** (Step 6) — draft deposit invoice in Harvest (6b-0), #spanner-team win post, invoice request (Slack draft, 6b), contractor forecast draft
+8. **Update Notion with links** (Step 7) — Add all generated links back to the project page, including links saved on Forge checklist items
 9. **Present manual punch list** (Step 8) — Clear summary of what's left
+10. **Close the loop** (Step 9) — reply in the BD thread with the deal and program links, after Mason approves the text
 
 After each major step, report what was created with links so the user can verify.
 
 **Never do these — they stay with the user:** clicking **Create** in the Harvest Provision dialog, editing
 Harvest outside the approved steps (Claude may only: read via the MCP, draft the deposit invoice, and remove stray
-tasks on the new project with approval), any write to SpannerOS **prod**, committing the SpannerOS import or
-the Step 3.6d update without the user's OK, choosing a new client code, deleting SpannerOS rows, sending any invoice, the BD Pipeline Bookings/Win sheet, and sending any
+tasks on the new project with approval), any SpannerOS **prod** write that Mason hasn't allowed this session and confirmed with y, committing the SpannerOS import or
+the Step 3.6d update without his OK, hand-picking a client code (they are generic), deleting SpannerOS rows, sending any invoice, the BD Pipeline Bookings/Win sheet, and sending any
 email (Gmail items stay as drafts).
 
 **Close-out Rule**: Only move the checklist to Completed and set the tracker to "In Progress"
@@ -865,9 +1087,11 @@ checklist and count `- [ ]`; if any remain, list them and stop. Never close out 
 as launch setup unless that count is zero, and ask the user before closing out.
 
 **Checklist management**: As each step completes, check off the corresponding item on the
-launch checklist in Notion using `notion-update-page` with `update_content`. If a checklist
-item does not apply to this project (e.g., no contractors, no external Slack channel, client
-doesn't use Gmail), check it off as well — do not leave non-applicable items unchecked.
+launch checklist in Notion using `notion-update-page` with `update_content`, **and** the same item on the
+Forge launch checklist (Step 3.7c item map). If a checklist item does not apply to this project (e.g., no
+contractors, no external Slack channel, client doesn't use Gmail), check it off as well — do not leave
+non-applicable items unchecked. In Notion, add a short reason after an N/A tick ("— N/A: existing client"), and
+attribute a decision to the user only when they said it.
 
 ---
 
@@ -912,17 +1136,30 @@ These IDs are used throughout the automation:
 ### SpannerOS
 | Resource | ID |
 |---|---|
-| Staging Supabase (the only target for now) | `cutkctzmojpgbwtoaiic` |
-| Prod Supabase (never written by this skill) | `lyerknxfxesoecmpipip` |
+| Prod Supabase (live since go-live; writes only with Mason's say-so, via his confirmed script) | `cutkctzmojpgbwtoaiic` |
+| Staging Supabase (test runs) | `jhtdnvmuaiibgduclsif` |
+| Abandoned, never write | `lyerknxfxesoecmpipip` |
 | Repo / importer | `~/Developer/spanner-planner` · `scripts/import-harvest.ts` (`npm run sync:harvest`) |
 | Planner sync config (gitignored) | `scripts/input/planner-sync.json` |
 | Sandbox-Mason test project | Harvest `49283299` → `SAN-001` |
+
+### Forge (SpannerOS prod)
+| Resource | ID |
+|---|---|
+| Deal page | `https://os.spannerpd.com/forge/{deal id}` |
+| Launch checklist master list (Director; section and item order) | `https://os.spannerpd.com/admin/studio/launch-checklist` |
+| Tables | `deals`, `deal_checkpoints`, `deal_stage_history`, `deal_contacts`, `deal_evidence`, `deal_agreement_summaries`, `deal_launch_items` (+ `link_url`) |
+| Write paths | launch script (service role); app: `set_deal_launch_item`, `set_deal_launch_link` |
+| Worked examples (spanner-planner) | `scripts/hexla-mogen-forge-deal.ts` + `scripts/prod-hexla-mogen-forge.sh` (steps `deal`, `na`, `won`); `scripts/meditimer-forge-update.ts` |
+| Forge Trial (BD source before the import) | Arne's page; ask Mason for the link; read its `deals` collection with ArtifactData |
 
 ### Slack
 - Win announcements: #spanner-team (`C02PJEL2T5L`)
 
 ### Slack Channel Naming
-- Internal: `{client-lowercase}-{project-short}` (e.g., `gigamon-me-design`)
+- Internal (program): `{client-lowercase}` (e.g., `meditimer`), **public**. Add the project name only for a
+  client's second, unrelated program (e.g., the Skylight channels).
+- BD: `bd-{client-lowercase}`, **private** (Forge creates it).
 - External: `ext-{client-lowercase}-spanner` (e.g., `ext-gigamon-spanner`) — must be **private**
 
 ---
@@ -964,11 +1201,13 @@ These IDs are used throughout the automation:
 6. **Never edit the ZZ Spanner template projects in Harvest** (HOURLY `25028609`, INTERVAL `27125057`).
    Only the COPY projects may be edited for testing. Never send an invoice.
 
-7. **SpannerOS: staging only, one project only.** Every importer run keeps the staging `case` guard
-   (the repo's `.env.local` is prod). Always do a dry run before `--commit`, and commit only after the user
-   says yes. Direct SQL is limited to the Step 3.6d update of the four fields on the one new project,
-   matched by id. No schema changes, no deletes, no other rows or tables. Client codes are permanent,
-   so the user picks them.
+7. **SpannerOS: one project only; prod only with Mason's say-so.** Real launches go to prod (`cutkctzmojpgbwtoaiic`),
+   test runs to staging (`jhtdnvmuaiibgduclsif`); `lyerknxfxesoecmpipip` is abandoned. Every script keeps a
+   ref `case` guard and does a dry run first. A write needs Mason's go for that step: his `y` in Terminal, or
+   his "commit" in chat before Claude Code runs it with `--yes`. Direct writes
+   are limited to the one new project's TPL, phase, PO number and payment terms, plus the client and
+   project rows the importer creates. No schema changes, no deletes, no other rows or tables. Client codes
+   are generic and assigned by the database; nobody picks one.
 
 ---
 
@@ -978,7 +1217,7 @@ These IDs are used throughout the automation:
 - If a Google Drive copy fails, provide the template URL so the user can copy manually
 - If Slack channel creation isn't supported by the connector, provide exact names for manual creation
 - Always verify created resources by fetching them after creation
-- If the SpannerOS import can't reach the network from Cowork, hand the user the Terminal command block (3.6b) instead of improvising
+- If the SpannerOS import can't reach the network (Cowork), hand the user the Terminal command block (3.6b) instead of improvising
 - If any step fails, continue with the remaining steps and note the failure in the final punch list
 - Planner script error **"Library with identifier ProjectMaster is missing"**: the user lacks access
   to the planner's Apps Script library. Stop the planner steps and ask them to get access from the
