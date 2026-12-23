@@ -143,7 +143,7 @@ When you are done:
 
 - **One** source of truth: `spanner-product-dev/spanner-claude-marketplace`.
 - **One** plugin: `spanner-security`, carrying the secret-gate hook and nothing else.
-- **16 skills** in the claude.ai Skills library, with a deliberate access tier on each.
+- **19 skills** in the claude.ai Skills library, with a deliberate access tier on each.
 - The personal `mcspan/spanner-plugins` marketplace retired.
 - A repeatable publish step anyone can run.
 
@@ -339,12 +339,13 @@ accuracy** — see the README section *How many skills to turn on*.
 | `spanner-brand-voice` | Anyone may write something client-facing. |
 | `spanner-brand-visual` | Same, for anything designed. |
 
-### Available to install — visible, off (13)
+### Available to install — visible, off (15)
 
-`apply-project-template` · `matrix-task-sync` · `project-launch` · `spanner-apps-script` ·
+`apply-project-template` · `forge-daily-scan` · `matrix-task-sync` · `project-launch` · `spanner-apps-script` ·
 `spanner-design-loop` · `spanner-domain-ssl-dns` · `spanner-internal-deploy` ·
 `spanner-meeting-notes` · `spanner-weekly-digest` · `spanneros-crud-scaffolder` ·
-`spanneros-design-system` · `spanneros-schema-migration` · `torque-design-language`
+`spanneros-design-system` · `spanneros-schema-migration` · `torque-design-language` ·
+`wrap-up`
 
 **This is not a demotion.** These are real skills used by one or two people. A person switches one
 on in a single click, and meanwhile it is not competing for Claude's attention in everyone else's
