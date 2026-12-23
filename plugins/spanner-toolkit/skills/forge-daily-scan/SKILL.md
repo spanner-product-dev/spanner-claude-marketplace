@@ -23,7 +23,7 @@ one, loses that person's entire day.
 
 There is a newer draft, `forge-scan/v2` (an optional `agreementFacts` block on each entry). It is **NOT
 LIVE**. It sits in `references/v2-agreement-facts-NOT-LIVE.md` and nothing in this file uses it. It goes
-live only when Mason says v2 is live on prod (it needs SpannerOS migration bd_052, not built yet).
+live only when Mason says v2 is live on prod (SpannerOS does not read it yet: the app support is not built).
 Then one edit flips it for everyone: change the line above to `forge-scan/v2` and fold the reference
 file's rules into the steps. Until then, never write `forge-scan/v2` and never write `agreementFacts`.
 
@@ -147,19 +147,22 @@ The run writes files to the scans folder and stops. On weekdays SpannerOS pulls 
 puts each through its door with that person's token held on the server. A re-run is harmless: a loaded
 scan file answers "already loaded". The run finishes both files by 8:00 am Pacific.
 
-For each row SpannerOS keeps the evidence on the matched deal. **It never moves a deal**, and today it
-raises no "Proposal Sent?" or "Active Lead?" question from a row or its milestone (a possible future
-migration, bd_053, would; not decided). A row it can't match, or matches to several deals, shows on the
-bulletin as "scan rows with no deal" for a person to link. Dismissed threads are filtered by SpannerOS,
-not by the run.
+For each row SpannerOS keeps the evidence on the matched deal. **A scan never moves or creates a deal on
+its own**, and a row's milestone raises no "Proposal Sent?" question. A row it can't match, or matches to
+several deals, shows on the bulletin under "scan rows with no deal". For a client with no deal the bulletin
+asks "Is this an active lead?": **Yes** (an admin or BD person) creates a deal at Lead and attaches the
+waiting rows, **Not a lead** is remembered and not asked again, and a row can instead be linked to an
+existing deal. So a clean `client` name matters. Dismissed threads are
+filtered by SpannerOS, not by the run.
 
 ## The bulletin file
 
 `forge-bulletin-[<SLUG>-]YYYY-MM-DD.json`, body shape: `date`, `generatedAt`, `scanned` ("<from> → <today>"),
 `sources` ("<NAME>’s Gmail + Spanner Slack"), `summary` (same as the scan's `bulletin.summary`), `items`.
 Send `"items": []` (pending Mason, see Open decisions): with no deals list a run cannot give an item a
-valid deal. Be aware that today nothing raises the "Proposal Sent?" kind of question from scan rows, so
-milestones sit as evidence until a person looks at the deal.
+valid deal. SpannerOS asks "Is this an active lead?" on its own from unmatched rows. Nothing raises the
+"Proposal Sent?" kind of question from scan rows, so milestones sit as evidence until a person looks at the
+deal.
 
 ## Running the scan, step by step
 
@@ -223,7 +226,7 @@ keeps carrying the rules.
 | # | Question | Recommended default | Who decides |
 |---|---|---|---|
 | 1 | Send the deal slug as `dealId`, or null as in guide v3? | Slug; null only for a new lead | Mason |
-| 2 | (Settled, no longer open) SpannerOS raises no "Proposal Sent?" or "Active Lead?" question from scan rows today; bd_053 would, not decided. | Bulletin `items` stay empty | Mason, if bd_053 is ever wanted |
+| 2 | (Settled, no longer open) SpannerOS asks "Is this an active lead?" itself from unmatched rows; it raises no "Proposal Sent?" question from a milestone. | Bulletin `items` stay empty | Mason, if a "Proposal Sent?" question is ever wanted |
 | 3 | Dollar figures in scan summaries | Keep them out | Mason |
 | 4 | How a run learns which clients are confidential (for code names) | The run prompt lists them | Arne |
 | 5 | How to record a HubSpot-only finding (`src` is gmail or slack only) | Leave it out | Arne |

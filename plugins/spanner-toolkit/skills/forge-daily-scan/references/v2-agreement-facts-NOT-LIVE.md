@@ -2,7 +2,7 @@
 
 **Do not use this yet.** Production SpannerOS accepts `forge-scan/v1` only. A v2 file, or any entry with
 an `agreementFacts` key, is refused whole. This file becomes the rule only when Mason says v2 is live on
-prod (SpannerOS migration bd_052, not built; during the switch the door should accept v1 and v2).
+prod (the SpannerOS support is not built; during the switch the door should accept v1 and v2).
 Source: Arne's draft `forge-scan-v2-agreement-facts.md` and guide v3, 2026-12-18. Nothing here has been
 run against the door.
 
