@@ -9,7 +9,8 @@ description: >
   the __SUMMARY forecast row, the Harvest project (via the planner's Provision script) and draft
   deposit invoice, the SpannerOS project (prod, imported from Harvest), the Forge deal and its launch checklist,
   Slack channels and the #spanner-team win post, Google Calendar meetings, and notification email drafts, then
-  provides a punch list for the remaining manual steps.
+  provides a punch list for the remaining manual steps. Also use for the DATA STACK
+  step on its own: "allow access in DATA STACK".
 ---
 
 # Spanner BD-to-PD Project Launch Automation
@@ -545,9 +546,12 @@ runs** (client "Sandbox"). They are company-wide files, so:
    Programs"). Add one line with the program name under **# Fixed Fee Programs** or the
    current **# T/M … Rates** heading, in alphabetical position, matching the existing style
    (e.g. "Feno - HW V2 Def/Arch Sprint"). Note any non-standard rate the user mentions.
-3. **DATA STACK Allow Access** (`1dfJ0J06Vcj9d1CY4Hv4WTpEcJr_JCzAgmGBiwG_TlUM`, range B1): open
-   it, find the new planner's `#REF!` cell, hover it and click **Allow access** — same as
-   the __SUMMARY sheet in 3a-2.
+3. **DATA STACK Allow Access** (`1dfJ0J06Vcj9d1CY4Hv4WTpEcJr_JCzAgmGBiwG_TlUM`, tab **AccessTab**,
+   gid `1900729131`). Do 3a-2 first. When asked only for this step (the
+   SpannerOS launch checklist copies a prompt for it), do this and nothing else from the launch. Find the row whose column B holds the planner's spreadsheet ID (the same
+   row number as in __SUMMARY `Combine`; B comes from there, so type nothing). Column D of that row shows
+   `#REF!` until approved: hover it, ask the user, then click **Allow access**. Done when D shows the client
+   name. If other rows show `#REF!`, tell the user which and leave them alone.
 
 Status as of v1.7.1 (2026-09-28 Sandbox-Mason run): the case-study row fill, the rate-tracker
 line, DATA STACK Allow access and __SUMMARY Allow access are all proven. Inserting the case-study row at its
@@ -1011,6 +1015,7 @@ List only what's still open — drop anything Claude completed in this run.
 - [ ] Any project database still titled `[Client] | [Project]` (only if the title-only rename failed — list by name)
 
 ### Project Planner Setup
+- [ ] **DATA STACK Allow access** (3f), if not done
 - [ ] **Unclick BD checkbox** (Cell F4) — this activates the planner for revenue forecasting
 - [ ] **Load staff** in the Baseline section (only if Claude couldn't load it from the proposal)
 - [ ] **Load staff** in the Estimated Forecast section as Pending (note PR, TPL, PD, SPD roles)
