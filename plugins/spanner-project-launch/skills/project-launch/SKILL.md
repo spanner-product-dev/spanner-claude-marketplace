@@ -9,8 +9,8 @@ description: >
   the __SUMMARY forecast row, the Harvest project (via the planner's Provision script) and draft
   deposit invoice, the SpannerOS project (prod, imported from Harvest), the Forge deal and its launch checklist,
   Slack channels and the #spanner-team win post, Google Calendar meetings, and notification email drafts, then
-  provides a punch list for the remaining manual steps. Also use for just the two planner sheet steps
-  on their own: "add this planner to __SUMMARY", "allow access in DATA STACK".
+  provides a punch list for the remaining manual steps. Also use for the DATA STACK
+  step on its own: "allow access in DATA STACK".
 ---
 
 # Spanner BD-to-PD Project Launch Automation
@@ -388,22 +388,14 @@ Do not rename it manually — use the **Planner → Update File Name** menu opti
 
 ### 3a-2. Add the Planner to the __SUMMARY Forecast Sheet
 
-**Sheet steps on their own.** When asked only to add a planner to __SUMMARY or to allow access in DATA
-STACK (the SpannerOS launch checklist copies a prompt for each), do this section and/or the DATA STACK
-step in 3f and nothing else: no Notion, Drive, Harvest or other launch steps. Ask for the planner link if
-it wasn't given. __SUMMARY comes first, because DATA STACK reads its list from it.
-
 Add the new planner to **__SUMMARY Spanner Forecast / Budget Report Calculator**
 (`1nLjHU0WUh-fYUA_Xvm61izUDFpG6TN8gN4Dpw1A4s1o`, tab **Combine**, gid `1287641798`).
 
-- **Check it isn't there already:** read `Combine!B2:B47` for the planner's spreadsheet ID. If found, use
-  that row and add nothing.
-- Put the planner URL in the first empty cell of the **ProjectURLs** named range (`Combine!B2:B47`),
-  after telling the user which row and getting a yes.
+- Put the planner URL in the first empty cell of the **ProjectURLs** named range (`Combine!B2:B47`).
   Every other column in that row is a pre-filled formula — do not touch them.
 - Do not add rows beyond row 47 (formulas in BC2 depend on the range).
 - After entering the URL, column C shows `#REF!` until the IMPORTRANGE link is approved: hover
-  that cell, ask the user, then click **Allow access** (ask every time). Within a few seconds the row fills in (#, client, project).
+  that cell and click **Allow access**. Within a few seconds the row fills in (#, client, project).
 - Verify by reading `Combine!A{row}` / the rendered row.
 
 ### 3b. Generate Exec Summary Deck from the Project Planner
@@ -555,7 +547,8 @@ runs** (client "Sandbox"). They are company-wide files, so:
    current **# T/M … Rates** heading, in alphabetical position, matching the existing style
    (e.g. "Feno - HW V2 Def/Arch Sprint"). Note any non-standard rate the user mentions.
 3. **DATA STACK Allow Access** (`1dfJ0J06Vcj9d1CY4Hv4WTpEcJr_JCzAgmGBiwG_TlUM`, tab **AccessTab**,
-   gid `1900729131`). Do 3a-2 first. Find the row whose column B holds the planner's spreadsheet ID (the same
+   gid `1900729131`). Do 3a-2 first. When asked only for this step (the
+   SpannerOS launch checklist copies a prompt for it), do this and nothing else from the launch. Find the row whose column B holds the planner's spreadsheet ID (the same
    row number as in __SUMMARY `Combine`; B comes from there, so type nothing). Column D of that row shows
    `#REF!` until approved: hover it, ask the user, then click **Allow access**. Done when D shows the client
    name. If other rows show `#REF!`, tell the user which and leave them alone.
@@ -1022,7 +1015,7 @@ List only what's still open — drop anything Claude completed in this run.
 - [ ] Any project database still titled `[Client] | [Project]` (only if the title-only rename failed — list by name)
 
 ### Project Planner Setup
-- [ ] **__SUMMARY row and its Allow access** (3a-2), then **DATA STACK Allow access** (3f), if not done
+- [ ] **DATA STACK Allow access** (3f), if not done
 - [ ] **Unclick BD checkbox** (Cell F4) — this activates the planner for revenue forecasting
 - [ ] **Load staff** in the Baseline section (only if Claude couldn't load it from the proposal)
 - [ ] **Load staff** in the Estimated Forecast section as Pending (note PR, TPL, PD, SPD roles)
