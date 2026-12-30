@@ -1,7 +1,7 @@
 {
   "name": "spanner-project-launch",
-  "version": "1.11.0",
-  "description": "Automates the Spanner BD-to-PD Launch Checklist for new projects across Notion, Google Drive, Harvest, SpannerOS (program and Forge deal), Slack, Google Calendar, and Gmail.",
+  "version": "2.0.0",
+  "description": "Launches a Spanner project from its deal in SpannerOS: works the deal's launch checklist across SpannerOS, Google Drive and Sheets, Notion, Slack and Calendar.",
   "author": {
     "name": "Spanner PD"
   },
@@ -9,6 +9,7 @@
     "spanner",
     "project-launch",
     "bd-to-pd",
+    "spanneros",
     "checklist",
     "automation"
   ]
