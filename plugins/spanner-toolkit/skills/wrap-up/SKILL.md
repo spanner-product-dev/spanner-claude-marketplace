@@ -25,6 +25,11 @@ invent a new structure, and do not copy the rules into a second place where they
 
 ## Do these, in order
 
+0. **Check in your file locks.** If this session checked any files out through the SpannerOS lock
+   tools (`lock_checkout` on the SpannerOS MCP), call `lock_release_mine` now, before anything else,
+   so nobody is left waiting on a lock that will only expire hours later. Say how many it released
+   in the reply. Skip silently if those tools are not connected or the session held no locks. A
+   lock held by someone else is theirs: never release or break it from here.
 1. **`history/session-history.md`** in the project's Drive folder (even if the work was in a code
    repo). One row: `| Date (tool) | Summary |`, directly under the last row, no blank line, newest
    last. Escape any `|` as `\|`. If this session already has a row, edit it to its final state
@@ -70,7 +75,7 @@ invent a new structure, and do not copy the rules into a second place where they
 
 Short. Three things, plus a fourth only if step 7 found one:
 
-1. What you changed (files, one line each).
+1. What you changed (files, one line each), and how many file locks you released, if any.
 2. What is still unverified, or what you could not check.
 3. The first thing to do next session.
 4. Any skill you propose to add or update, with the options from step 7 (write it, also update
